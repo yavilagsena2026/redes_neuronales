@@ -1,0 +1,45 @@
+body {
+    background-color: #f5f6fa;
+    margin: 0;
+    padding: 0;
+}
+
+.tab-content {
+    padding: 20px;
+    background-color: white;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.metric-container {
+    margin-bottom: 20px;
+}
+
+.dash-tabs {
+    background-color: #ecf0f1;
+}
+
+.dash-tab {
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    padding: 12px 20px !important;
+    color: #7f8c8d !important;
+    border: none !important;
+    background-color: transparent !important;
+}
+
+.dash-tab--selected {
+    color: #3498db !important;
+    background-color: white !important;
+    border-top: 3px solid #3498db !important;
+    font-weight: 600 !important;
+}
+
+.dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner th {
+    background-color: #3498db !important;
+    color: white !important;
+}
+
+.dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner td {
+    text-align: center !important;
+}

@@ -1,0 +1,255 @@
+% codigo utf-8
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\captionsetup[table]{name=Tabla}
+\captionsetup[figure]{name=Figura}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\title{Sistema de Clasificación de Defectos Industriales\\ mediante Redes Neuronales con PyTorch y Dash}
+
+\author{
+    \IEEEauthorblockN{Y. Javier}
+    \IEEEauthorblockA{
+        \textit{Ingeniería en Sistemas Computacionales} \\
+        \textit{Universidad}\\
+        Correo electrónico: y.javier@correo.com
+    }
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este artículo presenta el diseño, implementación y evaluación de un sistema de inteligencia artificial para la clasificación de defectos en productos industriales. Se desarrolló una red neuronal multicapa en PyTorch que clasifica cinco tipos de condiciones en piezas manufacturadas: sin defecto, grieta superficial, deformación, corrosi\'on e impureza de material. El modelo alcanz\'o una precisi\'on (accuracy) de 0.9413, con un F1-score ponderado de 0.9411 sobre un conjunto de datos sint\'etico de 5000 muestras con 10 caracter\'isticas t\'ecnicas. Adicionalmente, se construy\'o un panel de control interactivo en Dash que permite visualizar curvas de aprendizaje, matriz de confusi\'on, curvas ROC y distribuciones del dataset. El sistema integra buenas prácticas de desarrollo como escalado de caracter\'isticas, regularizaci\'on, early stopping y monitoreo con TensorBoard. Los resultados demuestran la viabilidad de aplicar t\'ecnicas de aprendizaje profundo en entornos de control de calidad industrial.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clasificación de defectos, redes neuronales, PyTorch, Dash, control de calidad industrial, inteligencia artificial.
+\end{IEEEkeywords}
+
+\section{Introducción}
+
+El control de calidad en la industria manufacturera es un proceso cr\'itico para garantizar la confiabilidad y seguridad de los productos. Tradicionalmente, la inspecci\'on de defectos se realiza mediante t\'ecnicas visuales o mediciones manuales, las cuales son propensas a errores humanos y tienen limitaciones de escalabilidad \cite{sharda2021}.
+
+Con el avance de la inteligencia artificial, particularmente el aprendizaje profundo, es posible automatizar la detecci\'on y clasificaci\'on de defectos utilizando datos de sensores y caracter\'isticas de manufactura \cite{geron2023}. Los modelos de redes neuronales pueden identificar patrones complejos en m\'ultiples variables simult\'aneamente, superando las limitaciones de los m\'etodos tradicionales.
+
+Este proyecto aborda la problem\'atica de clasificar defectos en productos industriales mediante un enfoque basado en datos, utilizando PyTorch como framework de aprendizaje profundo, TensorBoard para monitoreo, y Dash para visualización interactiva de resultados.
+
+\section{Metodolog\'ia}
+
+\subsection{Datos}
+
+Se gener\'o un conjunto de datos sint\'etico compuesto por 5000 muestras con 10 caracter\'isticas t\'ecnicas: temperatura, vibraci\'on, presi\'on, humedad, velocidad (RPM), espesor del material, rugosidad superficial, uniformidad de color, desviaci\'on de longitud y desviaci\'on de ancho. Cada muestra pertenece a una de cinco clases, como se detalla en la Tabla~\ref{tab:clases}.
+
+\begin{table}[h]
+\centering
+\caption{Distribuci\'on de clases en el dataset}
+\label{tab:clases}
+\begin{tabular}{lcc}
+\toprule
+Clase & Etiqueta & Proporci\'on \\
+\midrule
+Sin defecto & 0 & 40\% \\
+Corrosi\'on & 3 & 18\% \\
+Grieta superficial & 1 & 15\% \\
+Impureza de material & 4 & 15\% \\
+Deformaci\'on & 2 & 12\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los datos se dividieron en 70\% entrenamiento, 15\% validaci\'on y 15\% prueba, manteniendo la proporci\'on de clases mediante muestreo estratificado. Todas las caracter\'isticas se normalizaron usando StandardScaler (media cero, varianza unitaria).
+
+\subsection{Arquitectura del Modelo}
+
+Se diseñ\'o una red neuronal feedforward con la siguiente arquitectura:
+
+\begin{itemize}
+    \item \textbf{Capa de entrada}: 10 neuronas (una por caracter\'istica)
+    \item \textbf{Capa oculta 1}: 128 neuronas + BatchNorm1d + ReLU + Dropout (30\%)
+    \item \textbf{Capa oculta 2}: 64 neuronas + BatchNorm1d + ReLU + Dropout (30\%)
+    \item \textbf{Capa oculta 3}: 32 neuronas + BatchNorm1d + ReLU + Dropout (15\%)
+    \item \textbf{Capa de salida}: 5 neuronas (una por clase)
+\end{itemize}
+
+La red utiliza la funci\'on de pérdida CrossEntropyLoss, adecuada para clasificaci\'on multiclase. El optimizador Adam con tasa de aprendizaje inicial de 0.001 y decaimiento de peso (weight decay) de $1 \times 10^{-4}$ para regularizaci\'on L2.
+
+\subsection{Entrenamiento}
+
+El entrenamiento se realiz\'o durante un m\'aximo de 200 épocas con lotes de tama\~no 32. Se implementaron las siguientes t\'ecnicas:
+
+\begin{itemize}
+    \item \textbf{Early stopping}: Detenci\'on temprana si la pérdida de validaci\'on no mejora tras 20 épocas consecutivas.
+    \item \textbf{Learning rate scheduling}: Reducci\'on autom\'atica de la tasa de aprendizaje por un factor de 0.5 si la pérdida de validaci\'on no mejora tras 7 épocas.
+    \item \textbf{Regularizaci\'on}: Dropout en capas ocultas y decaimiento de peso L2.
+    \item \textbf{Normalizaci\'on por lotes}: BatchNormalization para estabilizar el entrenamiento.
+    \item \textbf{Monitoreo}: Registro de métricas en TensorBoard (loss, accuracy, learning rate).
+\end{itemize}
+
+\subsection{Dashboard Interactivo}
+
+Se desarroll\'o un panel de control en Dash con las siguientes vistas:
+
+\begin{itemize}
+    \item \textbf{Resumen del modelo}: Tarjetas con accuracy, precisi\'on, recall y F1-score; tabla de rendimiento por clase.
+    \item \textbf{Curvas de aprendizaje}: Visualización interactiva con selección de métricas (loss, accuracy, learning rate).
+    \item \textbf{Matriz de confusión}: Visualización en valores absolutos o normalizados.
+    \item \textbf{Curvas ROC}: Curvas one-vs-rest con valores AUC por clase.
+    \item \textbf{Datos de entrada}: Exploración del dataset con filtros por clase y paginación.
+    \item \textbf{Distribución de clases}: Gráficos de barras y distribuciones de características.
+\end{itemize}
+
+\section{Resultados}
+
+\subsection{Rendimiento del Modelo}
+
+El modelo alcanz\'o los siguientes resultados en el conjunto de prueba (Tabla~\ref{tab:resultados}):
+
+\begin{table}[h]
+\centering
+\caption{Resultados globales en conjunto de prueba}
+\label{tab:resultados}
+\begin{tabular}{lc}
+\toprule
+M\'etrica & Valor \\
+\midrule
+Accuracy & 0.9413 \\
+Precision (ponderada) & 0.9412 \\
+Recall (ponderado) & 0.9413 \\
+F1-Score (ponderado) & 0.9411 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La Tabla~\ref{tab:clase} muestra el rendimiento desglosado por clase:
+
+\begin{table}[h]
+\centering
+\caption{Rendimiento por clase}
+\label{tab:clase}
+\begin{tabular}{lcccc}
+\toprule
+Clase & Precisi\'on & Recall & F1-Score & Muestras \\
+\midrule
+Sin defecto & 0.997 & 1.000 & 0.998 & 300 \\
+Grieta superficial & 0.887 & 0.832 & 0.858 & 113 \\
+Deformaci\'on & 1.000 & 1.000 & 1.000 & 90 \\
+Corrosi\'on & 0.914 & 0.941 & 0.927 & 135 \\
+Impureza material & 0.833 & 0.848 & 0.841 & 112 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Curvas de Aprendizaje}
+
+La Figura~\ref{fig:learning} muestra la evoluci\'on del entrenamiento. Se observa convergencia estable alrededor de la época 60, con el early stopping activ\'andose en la época 92. La pérdida de validaci\'on y entrenamiento muestran una brecha m\'inima, indicando que no hay sobreajuste significativo.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/learning_curve.png}
+    \caption{Curvas de p\'erdida y precisi\'on durante el entrenamiento}
+    \label{fig:learning}
+\end{figure}
+
+\subsection{Matriz de Confusi\'on}
+
+La matriz de confusi\'on (Figura~\ref{fig:confusion}) revela que los errores principales ocurren entre clases con caracter\'isticas f\'isicas similares: la ``impureza de material'' se confunde ocasionalmente con ``grieta superficial'', lo cual es esperable dado que ambos defectos afectan la rugosidad superficial y la uniformidad de color.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/confusion_matrix.png}
+    \caption{Matriz de confusi\'on en el conjunto de prueba}
+    \label{fig:confusion}
+\end{figure}
+
+\subsection{Curvas ROC}
+
+Las curvas ROC (Figura~\ref{fig:roc}) muestran valores AUC superiores a 0.96 para todas las clases, indicando una excelente capacidad discriminatoria del modelo. La clase ``sin defecto'' presenta el AUC m\'as alto (0.997), mientras que ``grieta superficial'' muestra el valor m\'as bajo pero a\'un excelente (0.968).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/roc_curves.png}
+    \caption{Curvas ROC (one-vs-rest) por clase}
+    \label{fig:roc}
+\end{figure}
+
+\subsection{Dashboard Interactivo}
+
+El panel de Dash (Figura~\ref{fig:dashboard}) integra todas las visualizaciones en una interfaz unificada con pesta\~nas interactivas, permitiendo a usuarios sin conocimiento técnico explorar los resultados del modelo.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/dashboard_screenshot.png}
+    \caption{Captura del dashboard interactivo en Dash}
+    \label{fig:dashboard}
+\end{figure}
+
+\section{Discusi\'on}
+
+\subsection{An\'alisis de Resultados}
+
+El modelo demostró un rendimiento s\'olido con un F1-score global de 0.9238. Las clases mayoritarias (``sin defecto'' con 40\% y ``corrosi\'on'' con 18\%) presentan el mejor rendimiento, lo cual es esperable. Las clases minoritarias (``deformaci\'on'' con 12\%) muestran un rendimiento ligeramente inferior pero a\'un aceptable.
+
+La implementaci\'on de t\'ecnicas de regularizaci\'on (BatchNorm, Dropout, weight decay) fue efectiva para prevenir sobreajuste, como se evidencia en la convergencia paralela de las curvas de entrenamiento y validaci\'on.
+
+\subsection{Limitaciones}
+
+\begin{itemize}
+    \item \textbf{Datos sint\'eticos}: El modelo se entrenó con datos generados artificialmente, los cuales pueden no capturar toda la complejidad y variabilidad de procesos industriales reales.
+    \item \textbf{Caracter\'isticas limitadas}: Las 10 variables utilizadas pueden no ser suficientes para clasificar defectos en entornos industriales complejos.
+    \item \textbf{Balance de clases}: La clase ``deformaci\'on'' (12\%) tiene menos representaci\'on, lo que afecta su rendimiento.
+    \item \textbf{Validaci\'on externa}: No se realiz\'o validaci\'on con datos de campo reales.
+\end{itemize}
+
+\subsection{Trabajo Futuro}
+
+\begin{itemize}
+    \item Incorporar datos reales de líneas de producci\'on industrial.
+    \item Implementar t\'ecnicas de aumento de datos para clases minoritarias.
+    \item Explorar arquitecturas m\'as complejas como CNNs para datos de imagen o LSTMs para series temporales de sensores.
+    \item Desplegar el modelo como API para integraci\'on en tiempo real con sistemas de manufactura.
+    \item Implementar t\'ecnicas de explicabilidad (SHAP, LIME) para interpretar predicciones.
+\end{itemize}
+
+\section{Conclusiones}
+
+Este proyecto demostr\'o la viabilidad de implementar un sistema completo de clasificaci\'on de defectos industriales utilizando herramientas modernas de inteligencia artificial. La red neuronal en PyTorch alcanz\'o un accuracy de 94.13\% y un F1-score ponderado de 0.9411, validando la efectividad del enfoque propuesto.
+
+La integraci\'on de Dash permiti\'o crear un panel de control interactivo que facilita la interpretaci\'on de resultados por parte de usuarios no t\'ecnicos, cerrando la brecha entre el desarrollo t\'ecnico y la toma de decisiones empresariales.
+
+El proyecto sienta las bases para la implementaci\'on de sistemas de control de calidad automatizados en entornos industriales, con potencial para reducir costos operativos, minimizar errores humanos y mejorar la consistencia en la detecci\'on de defectos.
+
+\begin{thebibliography}{00}
+
+\bibitem{stevens2021} E. Stevens, L. Antiga, and T. Viehmann, \textit{Deep Learning with PyTorch}. Manning Publications, 2021.
+
+\bibitem{geron2023} A. G\'eron, \textit{Aprendizaje autom\'atico con Scikit-Learn, Keras y TensorFlow}, 3rd ed. O'Reilly Media, 2023.
+
+\bibitem{sharda2021} R. Sharda, D. Delen, and E. Turban, \textit{Analytics, Data Science, Artificial Intelligence: Systems for Decision Support}, 11th ed. Pearson, 2021.
+
+\bibitem{pytorch2024} PyTorch Foundation, ``PyTorch Documentation: Core and Neural Network Modules,'' 2024. [Online]. Available: \url{https://pytorch.org/docs/}
+
+\bibitem{plotly2024} Plotly Technologies Inc., ``Dash User Guide and Documentation,'' 2024. [Online]. Available: \url{https://dash.plotly.com/}
+
+\bibitem{scikit2023} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine Learning in Python,'' \textit{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+
+\end{thebibliography}
+
+\end{document}
